@@ -11,16 +11,15 @@ input,select,button,a.b{box-sizing:border-box;width:100%;font:inherit;color:var(
 button,a.b{display:block;text-align:center;background:var(--a);color:#fff;border:0;text-decoration:none;font-weight:600}
 .r{display:flex;justify-content:space-between;align-items:center;gap:8px}.r input{width:80px}h1{margin:0 0 12px}h2{font-size:17px;margin:0}
 table{border-collapse:collapse;font-size:13px;width:100%}td,th{border:1px solid var(--l);padding:4px}button,a.b{cursor:pointer}
+label.b{display:block;box-sizing:border-box;text-align:center;background:var(--a);color:#fff;border-radius:10px;padding:12px;margin-top:6px;font-weight:600;cursor:pointer}
 </style></head><body><main>
 <div class="r"><h1>325 Meir распечатка</h1><button id="lang" style="width:auto">Русский</button></div>
 <section><h2 data-t="Прайс|Прайс"></h2><div style="overflow-x:auto"><table id="pt"></table></div><div id="pl"></div></section>
 <section><h2 data-t="Басып шығару|Печать"></h2>
-<input type="file" id="f" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*">
-<select id="doc"><option value="n" data-t="Қарапайым құжат|Обычный документ"></option><option value="ref" data-t="Реферат|Реферат"></option><option value="pr" data-t="Жоба / презентация|Проект / презентация"></option></select>
-<select id="type"><option value="bw" data-t="Ақ-қара|Чёрно-белая"></option><option value="col" data-t="Түсті|Цветная"></option><option value="gl" data-t="Түсті глянец|Цветной глянец"></option><option value="st" data-t="Түсті самоклейка|Цветная самоклейка"></option></select>
-<select id="side"><option value="0" data-t="Бір жақты|Односторонняя"></option><option value="1" data-t="Алды-арты|Двусторонняя"></option></select>
-<label><span data-t="Бет саны|Количество страниц"></span><input type="number" id="pages" min="0" value="0"></label>
-<label><span data-t="Дана саны|Копии"></span><input type="number" id="copies" min="1" value="1"></label><small id="note"></small><p id="up"></p><p id="info"></p></section>
+<label class="b" for="f" data-t="📎 Файл қосу|📎 Добавить файл"></label>
+<input type="file" id="f" style="display:none" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*">
+<div id="items"></div><p data-t="20 МБ-тан үлкен файлды WhatsApp-қа өзіңіз жіберіңіз. Бағасын білу үшін төмендегі батырманы басып, бет санын жазыңыз.|Файл больше 20 МБ отправьте в WhatsApp сами. Чтобы узнать цену, нажмите кнопку ниже и укажите число страниц."></p>
+<button id="add" data-t="+ Үлкен файлдың бағасын есептеу|+ Рассчитать цену большого файла"></button></section>
 <section><h2 data-t="Қосымша|Дополнительно"></h2><div id="ex"></div></section>
 <section><h2 data-t="Алу тәсілі|Получение"></h2><select id="del"><option value="0" data-t="Өзім алып кетемін (325)|Заберу сам (325)"></option><option value="200" data-t="Жеткізу +200 ₸|Доставка +200 ₸"></option></select>
 <input id="name" data-p="Атыңыз|Ваше имя"><input id="room" data-p="Бөлме нөмірі|Номер комнаты"></section>
@@ -32,7 +31,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border:1px solid 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const $=i=>document.getElementById(i);let L=0,unknown=0,total=0,job=0,links=[],busy=false,failed=false;
+const $=i=>document.getElementById(i);let L=0,items=[];
 const UP="https://script.google.com/macros/s/AKfycbxglbHP8wXN1gHMoTsDdE_LZVsRHVRSSnSGYveawjsnoXokyFibs49QYIJ05jH0Fg/exec";
 async function upload(f){
  if(f.size>20*1024*1024)throw 0;
@@ -41,7 +40,6 @@ async function upload(f){
  const url=(await res.text()).trim();
  if(!/^https:\/\/(drive|docs)\.google\.com\//.test(url))throw 0;
  return url}
-function state(){$("up").textContent=busy?tr("⏳ Файл жүктеліп жатыр, күтіңіз…|⏳ Файл загружается, подождите…"):failed?tr("⚠️ Файл жүктелмеді. Оны WhatsApp чатында 📎 арқылы жіберіңіз.|⚠️ Файл не загрузился. Отправьте его в чате WhatsApp через 📎."):links.length?tr("✅ Файл жүктелді.|✅ Файл загружен."):""}
 const tr=x=>x.split("|")[L];
 const P={bw:[[50,45],[45,40],[40,35],[30,25]],col:[[100,90],[90,85],[85,80],[80,70]],gl:[[120,115],[115,110],[110,100],[100,95]],st:[[150,145],[145,140],[140,135],[130,125]]};
 const EX=[["Ксерокөшірме ЧБ|Ксерокопия ЧБ",50],["Түсті ксерокөшірме|Цветная ксерокопия",100],["Сканерлеу|Сканирование",60],["Фото 3×4 (6 дана)|Фото 3×4 (6 шт)",400],["Түсті фото А4|Цветное фото А4",200],["Фото А5|Фото А5",100],["Полароид|Полароид",100],["Бейджик|Бейджик",100],["Конспект стикері (А4 бет)|Наклейки для конспектов (лист А4)",150],["Шпаргалка жасау, парағы (басудан бөлек)|Сделать шпаргалку, лист (без печати)",100]];
@@ -54,26 +52,38 @@ function lang(){
  const names=["Ақ-қара|ЧБ","Түсті|Цветная","Глянец|Глянец","Самоклейка|Самоклейка"];
  $("pt").innerHTML=`<tr><th>A4, ₸</th><th>1–30</th><th>31–50</th><th>51–100</th><th>100+</th></tr>`+Object.values(P).map((r,i)=>`<tr><td>${tr(names[i])}</td>${r.map(x=>`<td>${tr("бет|стр.")} ${x[0]}<br>${tr("алды-арты лист|двуст. лист")} ${2*x[1]}</td>`).join("")}</tr>`).join("");
  $("pl").innerHTML=`<small>${tr("бет — бір жақты 1 бет; лист — алды-арты 2 бет|стр. — одна сторона; лист — 2 страницы с двух сторон")}<br>${tr("Реферат: ЧБ да, түсті де 50 ₸. Жоба, презентация: ЧБ 50 ₸, түсті 100 ₸. Жеткізу: 200 ₸.|Реферат: ЧБ и цветной 50 ₸. Проект, презентация: ЧБ 50 ₸, цветная 100 ₸. Доставка: 200 ₸.")}<br>${EX.map(e=>tr(e[0])+" — "+e[1]+" ₸").join("<br>")}</small>`;
- note();state();calc()}
-function note(){$("note").textContent=unknown?tr(`${unknown} файлдың беті саналмады, жалпы санды тексеріп жазыңыз.|Не посчитано файлов: ${unknown}. Проверьте общее число страниц.`):total?tr(`Саналды: ${total} бет. Тексеріңіз.|Посчитано страниц: ${total}. Проверьте.`):""}
+ draw();calc()}
+const OPT={doc:[["n","Қарапайым құжат|Обычный документ"],["ref","Реферат|Реферат"],["pr","Жоба / презентация|Проект / презентация"]],type:[["bw","Ақ-қара|Чёрно-белая"],["col","Түсті|Цветная"],["gl","Түсті глянец|Цветной глянец"],["st","Түсті самоклейка|Цветная самоклейка"]],side:[["0","Бір жақты|Односторонняя"],["1","Алды-арты|Двусторонняя"]]};
+const num=v=>Math.max(0,Math.floor(+v||0));
+const label=(k,v)=>tr(OPT[k].find(o=>o[0]===v)[1]);
+function draw(){
+ $("items").textContent="";
+ items.forEach(it=>{
+  const d=document.createElement("div");d.style.cssText="border:1px solid var(--l);border-radius:12px;padding:10px;margin-top:8px";
+  const t=document.createElement("b");t.style.wordBreak="break-all";t.textContent=it.file?it.file.name:tr("Файлсыз|Без файла");d.append(t);
+  for(const k in OPT){const q=document.createElement("select");OPT[k].forEach(o=>q.add(new Option(tr(o[1]),o[0])));q.value=it[k];q.onchange=()=>{it[k]=q.value;calc()};d.append(q)}
+  for(const [k,n] of [["pages","Бет саны|Страниц"],["copies","Дана саны|Копии"]]){const l=document.createElement("label"),q=document.createElement("input");l.textContent=tr(n);q.type="number";q.min=0;q.value=it[k];q.oninput=()=>{it[k]=q.value;calc()};l.append(q);d.append(l)}
+  it.info=document.createElement("p");const x=document.createElement("button");x.textContent=tr("Өшіру|Удалить");x.onclick=()=>{items=items.filter(v=>v!==it);draw();calc()};d.append(it.info,x);$("items").append(d)})}
 function calc(){
- const p=n("pages"),all=p*n("copies"),d=$("doc").value,t=$("type").value;
- let price=P[t][all>100?3:all>50?2:all>30?1:0][+$("side").value];
- if(d==="pr"&&(t==="bw"||t==="col"))price=t==="bw"?50:100;
- if(d==="ref"&&(t==="bw"||t==="col"))price=50;
- let s=all*price;const lines=[];
- const two=+$("side").value,sheets=Math.ceil(p/2)*n("copies");
- $("info").textContent=two?tr(`Алды-арты: 1 лист ${2*price} ₸, барлығы ${sheets} лист`)+"":`1 ${tr("бет|стр.")} ${price} ₸`;
- if(two)$("info").textContent=tr(`Алды-арты: 1 лист ${2*price} ₸, барлығы ${sheets} лист|Двусторонняя: 1 лист ${2*price} ₸, всего листов: ${sheets}`);
- const sel=i=>$(i).selectedOptions[0].textContent;
- if(all)lines.push(`${sel("doc")}, ${sel("type")}, ${sel("side")}: ${all} ${tr("бет|стр.")} × ${price} = ${s} ₸${two?` (${sheets} лист)`:""}`);
+ const lines=[],totals={};let s=0;
+ items.forEach(it=>totals[it.type]=(totals[it.type]||0)+num(it.pages)*num(it.copies));
+ items.forEach(it=>{
+  const all=num(it.pages)*num(it.copies),t=it.type,tot=totals[t],two=+it.side;
+  let price=P[t][tot>100?3:tot>50?2:tot>30?1:0][two];
+  if(it.doc==="pr"&&(t==="bw"||t==="col"))price=t==="bw"?50:100;
+  if(it.doc==="ref"&&(t==="bw"||t==="col"))price=50;
+  const sum=all*price,sheets=Math.ceil(num(it.pages)/2)*num(it.copies);s+=sum;
+  const txt=`${all} ${tr("бет|стр.")} × ${price} = ${sum} ₸${two?` (${sheets} ${tr("лист|лист.")}, 1 ${tr("лист|лист")} ${2*price} ₸)`:""}`;
+  const st=it.status==="load"?tr("⏳ Жүктеліп жатыр…|⏳ Загружается…"):it.status==="fail"?tr("⚠️ Жүктелмеді, чатта 📎 арқылы жіберіңіз.|⚠️ Не загрузился, отправьте в чате через 📎."):it.url?tr("✅ Жүктелді.|✅ Загружен."):"";
+  it.info.textContent=`${st} ${all?txt:tr("Бет санын жазыңыз.|Укажите число страниц.")}`;
+  if(all||it.file)lines.push(`• ${it.file?it.file.name:tr("Файлсыз|Без файла")}\n${label("doc",it.doc)}, ${label("type",t)}, ${label("side",it.side)}: ${txt}${it.url?"\n"+it.url:it.file?"\n📎":""}`)});
  EX.forEach((e,i)=>{const q=n("e"+i);if(q){s+=q*e[1];lines.push(`${tr(e[0])} × ${q} = ${q*e[1]} ₸`)}});
- const dl=+$("del").value,has=lines.length>0;if(has)s+=dl;$("sum").textContent=s;
- const files=links.length?links.map(l=>`${l.name}: ${l.url}`).join("\n"):[...$("f").files].map(f=>f.name).join(", ");
- const msg=["325 Meir распечатка",`${tr("Аты|Имя")}: ${$("name").value}`,...lines,files&&`Файл:\n${files}`,dl?`${tr("Жеткізу, бөлме|Доставка, комната")}: ${$("room").value} (+200 ₸)`:tr("Өзім алып кетемін|Самовывоз"),`${tr("Барлығы|Итого")}: ${s} ₸`].filter(Boolean).join("\n");
- const bad=busy?tr("Файл жүктеліп жатыр, күтіңіз.|Файл загружается, подождите."):!has?tr("Бет санын не қызметті таңдаңыз.|Укажите страницы или услугу."):dl&&!$("room").value?tr("Бөлме нөмірін жазыңыз.|Укажите номер комнаты."):"";
+ const dl=+$("del").value,has=s>0;if(has)s+=dl;$("sum").textContent=s;
+ const msg=["325 Meir распечатка",`${tr("Аты|Имя")}: ${$("name").value}`,...lines,dl?`${tr("Жеткізу, бөлме|Доставка, комната")}: ${$("room").value} (+200 ₸)`:tr("Өзім алып кетемін|Самовывоз"),`${tr("Барлығы|Итого")}: ${s} ₸`].join("\n");
+ const bad=items.some(it=>it.status==="load")?tr("Файл жүктеліп жатыр, күтіңіз.|Файл загружается, подождите."):items.some(it=>it.file&&!(num(it.pages)*num(it.copies)))?tr("Әр файлдың бет санын жазыңыз.|Укажите страницы каждого файла."):!has?tr("Бет санын не қызметті таңдаңыз.|Укажите страницы или услугу."):dl&&!$("room").value?tr("Бөлме нөмірін жазыңыз.|Укажите номер комнаты."):"";
  $("err").textContent=bad;
  if(bad)$("send").removeAttribute("href");else $("send").href="https://wa.me/77007161507?text="+encodeURIComponent(msg)}
+const item=file=>({file,pages:0,copies:1,doc:"n",type:"bw",side:"0",url:"",status:file?"load":""});
 async function count(f){
  const x=f.name.toLowerCase().split(".").pop();
  if(x==="pdf")return(await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise).numPages;
@@ -82,13 +92,13 @@ async function count(f){
   if(x==="pptx")return Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).length;
   const a=z.file("docProps/app.xml"),m=a&&(await a.async("string")).match(/<Pages>(\d+)</);return m?+m[1]:0}
  return 0}
+$("add").onclick=()=>{items.push(item(null));draw();calc()};
 $("f").onchange=async()=>{
- const me=++job;let sum=0,u=0;links=[];failed=false;busy=$("f").files.length>0;state();calc();
- for(const f of $("f").files){try{const c=await count(f);c?sum+=c:u++}catch(e){u++}}
- if(me!==job)return;total=sum;unknown=u;$("pages").value=sum;note();calc();
- const done=[];let err=false;
- for(const f of [...$("f").files]){try{done.push({name:f.name,url:await upload(f)})}catch(e){err=true}if(me!==job)return}
- links=done;failed=err;busy=false;state();calc()};
+ const added=[...$("f").files].map(item);$("f").value="";items.push(...added);draw();calc();
+ for(const it of added){
+  try{it.pages=await count(it.file)}catch(e){}
+  try{it.url=await upload(it.file);it.status=""}catch(e){it.status="fail"}
+  draw();calc()}};
 $("pay").onclick=async()=>{try{await navigator.clipboard.writeText("+77007161507");$("err").textContent=tr("Нөмір көшірілді. Банк қосымшасына қойыңыз.|Номер скопирован. Вставьте в приложении банка.")}catch(e){$("err").textContent="+7 700 716 15 07"}};
 $("lang").onclick=()=>{L=1-L;lang()};
 document.addEventListener("input",calc);document.addEventListener("change",calc);lang();
